@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>y-creator-skill — Squad Command HUD</title>
+<style>
+  :root {
+    --bg: #080d18; --panel: #0f172a; --card: #162038; --border: #24324d;
+    --text: #e2e8f0; --muted: #94a3b8; --cyan: #22d3ee; --emerald: #34d399;
+    --amber: #f59e0b; --violet: #a78bfa; --rose: #fb7185;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 22px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+  .pill { font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+  .pill.green { background: rgba(52,211,153,.12); color: var(--emerald); border: 1px solid rgba(52,211,153,.35); }
+  .pill.cyan { background: rgba(34,211,238,.12); color: var(--cyan); border: 1px solid rgba(34,211,238,.35); }
+  .tabs { display: flex; gap: 8px; padding: 12px 22px; background: #0b1222; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tab {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .tab.active { background: linear-gradient(135deg, #0891b2, #059669); color: #fff; border-color: transparent; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 22px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .split { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .panel h2 { font-size: 15px; color: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .role { font-size: 11px; color: var(--cyan); font-family: ui-monospace, Menlo, monospace; }
+  .bar-bg { height: 6px; background: #09101d; border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--emerald)); }
+  .list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+  .item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 11px; font-size: 13px; }
+  .meta { font-size: 11px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+  textarea {
+    width: 100%; min-height: 84px; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 13px; resize: vertical;
+  }
+  button.primary { background: linear-gradient(135deg, #0891b2, #059669); border: none; color: #fff; padding: 9px 14px; border-radius: 9px; font-weight: 700; cursor: pointer; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>🎮</span>
+    <span id="company-name">y-creator-skill HUD</span>
+    <span class="pill green" id="ceo-badge">CEO: Unassigned</span>
+    <span class="pill cyan" id="isolation-badge">🔒 Isolated</span>
+  </div>
+  <div class="meta" id="sandbox-summary">Tier-1: 4 Meta-Agents • Tier-2: 0 Agents</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="squad">🎮 Squad Room</button>
+  <button class="tab" data-tab="missions">🎯 Missions</button>
+  <button class="tab" data-tab="brain">🧠 Team Brain</button>
+  <button class="tab" data-tab="settings">⚙️ Settings &amp; Rules</button>
+</nav>
+
+<main>
+  <section class="view active" id="view-squad">
+    <div class="split">
+      <div class="panel">
+        <h2><span>👥 Active Squad</span><span class="meta" id="agent-count">0 agents</span></h2>
+        <div class="cards" id="agents-grid"></div>
+      </div>
+      <div class="panel">
+        <h2><span>💬 Live Squad Feed</span><span class="meta" id="feed-count">0 updates</span></h2>
+        <div class="list" id="feed-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-missions">
+    <div class="split">
+      <div class="panel">
+        <h2><span>🎫 Quest Tickets</span><span class="meta" id="ticket-count">0 tickets</span></h2>
+        <div class="list" id="tickets-list"></div>
+      </div>
+      <div class="panel">
+        <h2><span>⚖️ CEO Approvals</span><span class="meta" id="approval-count">0 pending</span></h2>
+        <div class="list" id="approvals-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-brain">
+    <div class="panel">
+      <h2><span>🧠 Tier-1 Meta-Agent Factory &amp; Idea Customizer</span></h2>
+      <div class="cards" id="meta-grid"></div>
+      <textarea id="idea-input" placeholder="Describe your idea or upgrade for your squad..."></textarea>
+      <div>
+        <button class="primary" id="copy-prompt">Copy 2-Tier Agent Update Prompt</button>
+        <span class="meta" id="copy-status"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-settings">
+    <div class="panel">
+      <h2><span>⚙️ Isolation, Guardian Charter &amp; Sandbox Rules</span></h2>
+      <div class="item" id="policy-box"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+window.__COMPANY_STATE__ = /*__COMPANY_DATA_PLACEHOLDER__*/null;
+
+(function () {
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+    };
+  });
+
+  const state = window.__COMPANY_STATE__ || {
+    org: { company_id: 'proj-local', company_name: 'Custom AI Company', board_ceo: 'Human CEO', isolation_mode: 'strict_local_project', sandbox_policy: { allowed_domains: [], blocked_domains: [], learning_topics: [] }, core_meta_agents: [], agents: [] },
+    tickets: { tickets: [] },
+    feed: { feed: [] },
+    approvals: { approvals: [] }
+  };
+
+  const org = state.org || {};
+  const policy = org.sandbox_policy || {};
+  const meta = org.core_meta_agents || [];
+  const agents = org.agents || [];
+  const feed = (state.feed && state.feed.feed) || [];
+  const tickets = (state.tickets && state.tickets.tickets) || [];
+  const approvals = (state.approvals && state.approvals.approvals) || [];
+
+  document.getElementById('company-name').textContent = org.company_name || 'y-creator-skill HUD';
+  document.getElementById('ceo-badge').textContent = '🛡️ CEO: ' + (org.board_ceo || 'Set Onboard Name');
+  document.getElementById('isolation-badge').textContent = '🔒 ' + (org.company_id || 'isolated');
+  document.getElementById('sandbox-summary').textContent = `Tier-1: ${meta.length} Meta-Agents • Tier-2: ${agents.length} Agents`;
+
+  const latestByAgent = new Map();
+  for (const f of feed) latestByAgent.set(f.agent, f);
+
+  document.getElementById('agent-count').textContent = agents.length + ' agents';
+  document.getElementById('agents-grid').innerHTML = agents.length
+    ? agents.map(a => {
+        const limit = Number(a.monthly_token_budget || 100000);
+        const used = Number(a.tokens_used || 0);
+        const pct = Math.min(100, Math.round((used / Math.max(1, limit)) * 100));
+        const last = latestByAgent.get(a.id);
+        return `
+          <div class="card">
+            <strong>${a.id}</strong>
+            <span class="role">${a.role || 'Agent'} • ${a.dept || 'general'}</span>
+            <span class="meta">${last && last.browsing_url ? '🌐 ' + last.browsing_url : 'Status: Ready'}</span>
+            <span class="meta">Heartbeat: ${a.heartbeat_seconds || 60}s • Budget: ${pct}%</span>
+            <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join('')
+    : '<div class="item">No Tier-2 agents yet. Run Tier-1 Meta-Agents to spawn your squad!</div>';
+
+  document.getElementById('feed-count').textContent = feed.length + ' updates';
+  document.getElementById('feed-list').innerHTML = feed.length
+    ? [...feed].reverse().map(f => `<div class="item"><strong>${f.agent}:</strong> ${f.note}<div class="meta">${f.ts || ''}</div></div>`).join('')
+    : '<div class="item">Teammates will post live updates here.</div>';
+
+  document.getElementById('ticket-count').textContent = tickets.length + ' tickets';
+  document.getElementById('tickets-list').innerHTML = tickets.length
+    ? tickets.map(t => `<div class="item"><strong>[${t.id}] ${t.title}</strong><div class="meta">${t.assignee} • ${t.status}</div></div>`).join('')
+    : '<div class="item">No active quest tickets yet.</div>';
+
+  const pending = approvals.filter(a => a.status === 'pending');
+  document.getElementById('approval-count').textContent = pending.length + ' pending';
+  document.getElementById('approvals-list').innerHTML = approvals.length
+    ? approvals.map(a => `<div class="item"><strong>${a.id}: ${a.action}</strong><div class="meta">by ${a.requested_by} • ${a.status}</div></div>`).join('')
+    : '<div class="item">No pending CEO approvals.</div>';
+
+  document.getElementById('meta-grid').innerHTML = meta.map(m =>
+    `<div class="card"><strong>${m.id}</strong><span class="role">${m.role}</span><span class="meta">Output: ${m.output}</span></div>`
+  ).join('');
+
+  document.getElementById('policy-box').innerHTML =
+    `<strong>Project ID:</strong> ${org.company_id || 'local'} (${org.isolation_mode || 'strict_local_project'})<br>` +
+    `<strong>CEO:</strong> ${org.board_ceo || 'Unassigned'}<br>` +
+    `<strong>Allowed Domains:</strong> ${(policy.allowed_domains || []).join(', ') || 'none'}<br>` +
+    `<strong>Blocked Domains:</strong> ${(policy.blocked_domains || []).join(', ') || 'none'}<br>` +
+    `<strong>Learning Topics:</strong> ${(policy.learning_topics || []).join(', ') || 'general'}`;
+
+  document.getElementById('copy-prompt').onclick = async () => {
+    const idea = document.getElementById('idea-input').value.trim();
+    if (!idea) return;
+    const prompt = `Using y-creator-skill (Tier-1: architect -> agent_smith -> wirer_hud -> guardian_qa), update this isolated project (${org.company_id || 'local'}) for CEO "${org.board_ceo || 'Ask CEO Name'}":\n${idea}`;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      document.getElementById('copy-status').textContent = 'Copied!';
+    } catch (_) {
+      document.getElementById('copy-status').textContent = prompt;
+    }
+  };
+})();
+</script>
+</body>
+</html>

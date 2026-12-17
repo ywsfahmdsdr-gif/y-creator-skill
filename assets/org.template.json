@@ -1,0 +1,30 @@
+{
+  "company_id": "",
+  "company_name": "Custom AI Company",
+  "mission": "Generated dynamically from the human CEO's idea.",
+  "version": "2.0",
+  "board_ceo": "",
+  "isolation_mode": "strict_local_project",
+  "cross_project_messaging": false,
+  "guardian_charter": {
+    "human_safety_first": true,
+    "zero_hostility_toward_humans": true,
+    "loyal_protective_tone": true,
+    "sandbox_defensive_only": true,
+    "require_ceo_approval_for_sensitive_actions": true
+  },
+  "sandbox_policy": {
+    "mode": "isolated_virtual_sandbox",
+    "allowed_domains": ["owasp.org", "cisa.gov", "nist.gov", "d3fend.mitre.org", "github.com"],
+    "blocked_domains": [],
+    "learning_topics": ["coding", "defensive-cybersecurity", "human-communication"]
+  },
+  "core_meta_agents": [
+    { "id": "architect", "tier": 1, "role": "Blueprint Planner", "output": "company/blueprint.json" },
+    { "id": "agent_smith", "tier": 1, "role": "Dynamic Agent Builder", "output": "company/org.json" },
+    { "id": "wirer_hud", "tier": 1, "role": "System & Gaming-HUD Wirer", "output": "company/board.html" },
+    { "id": "guardian_qa", "tier": 1, "role": "Charter & Runtime Auditor", "output": "company/audit.json" }
+  ],
+  "departments": [],
+  "agents": []
+}
